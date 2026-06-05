@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
+  <link rel="icon" href="data:image/svg+xml,<svg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'><text%20y='.9em'%20font-size='90'>🤫</text></svg>" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>Imposter: Pass the Phone</title>
 <style>
@@ -94,7 +95,7 @@
       <button id="menu" class="ghost">⚙️ Settings</button>`;
     document.getElementById('again').onclick=start;
     document.getElementById('menu').onclick=setup;
-    document.getElementById('sh').onclick=async()=>{ const t=`We just played Imposter: Pass the Phone 🤫 — ${win?'caught':'missed'} the imposter!`;
+    document.getElementById('sh').onclick=async()=>{ const t=`We just played Imposter: Pass the Phone 🤫 — ${win?'we CAUGHT the imposter':'the imposter WON'}! your turn`;
       if(navigator.share){try{await navigator.share({text:t});return;}catch(e){}} try{await navigator.clipboard.writeText(t);}catch(e){} };
   }
   setup();

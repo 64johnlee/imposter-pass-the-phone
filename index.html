@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Imposter: Pass the Phone</title>
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; margin:0; padding:0; user-select:none; }
+  html,body { height:100%; }
+  body { font-family:"Arial Black",system-ui,sans-serif; color:#fff; background:#11071f;
+    min-height:100%; display:flex; align-items:center; justify-content:center; padding:20px; touch-action:manipulation; }
+  .card { width:min(440px,100%); text-align:center; }
+  h1 { font-size:28px; margin-bottom:6px; text-shadow:0 0 16px #b14bff; }
+  .sub { color:#c8a8ff; font-size:14px; margin-bottom:20px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:10px 0 18px; }
+  .chip { padding:12px 16px; border-radius:12px; background:#241138; border:2px solid #3a1d5c;
+    font-size:16px; cursor:pointer; }
+  .chip.sel { background:linear-gradient(90deg,#b14bff,#ff4bd0); border-color:#fff; color:#180a26; }
+  button { font-family:inherit; font-weight:900; font-size:18px; padding:16px 22px; width:100%;
+    border:none; border-radius:14px; cursor:pointer; color:#180a26; margin-top:10px;
+    background:linear-gradient(90deg,#b14bff,#ff4bd0); }
+  button.ghost { background:transparent; color:#d6b3ff; border:2px solid #b14bff; }
+  button:active { transform:scale(.98); }
+  .reveal { font-size:30px; font-weight:900; margin:26px 0; min-height:48px; }
+  .word { color:#7bffce; text-shadow:0 0 18px #16f2c8; }
+  .imp { color:#ff5da6; text-shadow:0 0 18px #ff3df0; }
+  .big { font-size:60px; margin:10px 0; }
+  .hold { color:#c8a8ff; font-size:13px; }
+</style>
+</head>
+<body>
+  <div class="card" id="app"></div>
+<script>
+(() => {
+  const CATS={
+    Foods:["Pizza","Sushi","Tacos","Burger","Ramen","Pasta","Pancakes","Burrito","Dumplings","Donut"],
+    Places:["Beach","Airport","Hospital","Casino","Library","Gym","Zoo","Cinema","Castle","Subway"],
+    Movies:["Titanic","Avatar","Shrek","Inception","Barbie","Jaws","Frozen","Joker","Up","Matrix"]
+  };
+  const app=document.getElementById('app');
+  let players=4, cat="Foods", word="", imp=0, idx=0;
+
+  function setup(){
+    app.innerHTML=`<h1>🤫 Imposter</h1><div class="sub">Pass the Phone party game</div>
+      <div>Players</div><div class="row" id="pl"></div>
+      <div>Category</div><div class="row" id="ct"></div>
+      <button id="go">▶ Start round</button>`;
+    const pl=document.getElementById('pl');
+    for(let n=3;n<=10;n++){const c=document.createElement('div');c.className='chip'+(n===players?' sel':'');
+      c.textContent=n; c.onclick=()=>{players=n;setup();}; pl.appendChild(c);}
+    const ct=document.getElementById('ct');
+    Object.keys(CATS).forEach(k=>{const c=document.createElement('div');c.className='chip'+(k===cat?' sel':'');
+      c.textContent=k; c.onclick=()=>{cat=k;setup();}; ct.appendChild(c);});
+    document.getElementById('go').onclick=start;
+  }
+  function start(){
+    const list=CATS[cat]; word=list[Math.floor(Math.random()*list.length)];
+    imp=Math.floor(Math.random()*players); idx=0; handoff();
+  }
+  function handoff(){
+    app.innerHTML=`<h1>Pass to</h1><div class="big">Player ${idx+1} 👉</div>
+      <div class="sub">Only Player ${idx+1} should look.</div>
+      <button id="see">I'm Player ${idx+1} — reveal</button>`;
+    document.getElementById('see').onclick=revealRole;
+  }
+  function revealRole(){
+    const isImp = idx===imp;
+    app.innerHTML=`<h1>Player ${idx+1}</h1>
+      <div class="reveal" id="rv">•  •  •</div>
+      <div class="hold">Press & hold to reveal</div>
+      <button id="next" class="ghost">Hide & pass on</button>`;
+    const rv=document.getElementById('rv');
+    const show=()=>rv.innerHTML=isImp?'<span class="imp">🤫 YOU\'RE THE IMPOSTER</span>':`<span class="word">${word}</span>`;
+    const hide=()=>rv.textContent='•  •  •';
+    rv.addEventListener('pointerdown',show);
+    ['pointerup','pointerleave','pointercancel'].forEach(ev=>rv.addEventListener(ev,hide));
+    document.getElementById('next').onclick=()=>{ idx++; (idx<players)?handoff():voteScreen(); };
+  }
+  function voteScreen(){
+    app.innerHTML=`<h1>Who's the Imposter?</h1>
+      <div class="sub">Give one-word clues out loud, then vote.</div><div class="row" id="v"></div>`;
+    const v=document.getElementById('v');
+    for(let n=0;n<players;n++){const c=document.createElement('div');c.className='chip';
+      c.textContent='Player '+(n+1); c.onclick=()=>result(n); v.appendChild(c);}
+  }
+  function result(choice){
+    const win = choice===imp;
+    app.innerHTML=`<h1>${win?'✅ Caught them!':'❌ Wrong!'}</h1>
+      <div class="big">${win?'🎉':'😈'}</div>
+      <div class="reveal">Imposter was <span class="imp">Player ${imp+1}</span></div>
+      <div class="sub">Secret word: <span class="word">${word}</span></div>
+      <button id="again">🔁 Play again (new word)</button>
+      <button id="sh" class="ghost">📸 Share the chaos</button>
+      <button id="menu" class="ghost">⚙️ Settings</button>`;
+    document.getElementById('again').onclick=start;
+    document.getElementById('menu').onclick=setup;
+    document.getElementById('sh').onclick=async()=>{ const t=`We just played Imposter: Pass the Phone 🤫 — ${win?'caught':'missed'} the imposter!`;
+      if(navigator.share){try{await navigator.share({text:t});return;}catch(e){}} try{await navigator.clipboard.writeText(t);}catch(e){} };
+  }
+  setup();
+})();
+</script>
+</body>
+</html>
